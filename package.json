@@ -1,0 +1,14 @@
+{
+  "name": "bloch-state-space-lab",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Deterministic offline Bloch trajectory, LUT, state-space, replay and extrapolation lab.",
+  "license": "MPL-2.0",
+  "scripts": {
+    "test": "node tests/core.test.js && node tests/static.test.js",
+    "check": "node --check js/hash.js && node --check js/bloch-core.js && node --check js/bloch-audio.js && node --check js/visuals.js && node --check js/app.js"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

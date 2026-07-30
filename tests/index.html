@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BLOCH Browser Contract Tests</title>
+  <style>
+    :root { color-scheme: dark; font-family: ui-monospace, monospace; background: #0d1011; color: #d8d1c1; }
+    body { max-width: 760px; margin: 3rem auto; padding: 0 1rem; }
+    h1 { letter-spacing: -.04em; }
+    #summary { display: inline-block; padding: .55rem .7rem; border: 1px solid #465355; }
+    ul { padding: 0; list-style: none; border: 1px solid #2d383a; }
+    li { display: flex; gap: 1rem; padding: .8rem; border-bottom: 1px solid #2d383a; }
+    li:last-child { border-bottom: 0; }
+    .pass strong, #summary.pass { color: #72aaa4; }
+    .fail strong, #summary.fail { color: #d88870; }
+  </style>
+</head>
+<body>
+  <p>BLOCH // FILE:// CONTRACT</p>
+  <h1>Browser Known-Answer Tests</h1>
+  <p id="summary">RUNNING</p>
+  <ul id="results"></ul>
+  <script src="../js/hash.js"></script>
+  <script src="../js/bloch-core.js"></script>
+  <script src="../js/bloch-audio.js"></script>
+  <script src="browser-tests.js"></script>
+</body>
+</html>

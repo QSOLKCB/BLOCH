@@ -1,0 +1,5 @@
+*.wav
+*.blsf
+*.recording.json
+*.audio-receipt.json
+node_modules/
