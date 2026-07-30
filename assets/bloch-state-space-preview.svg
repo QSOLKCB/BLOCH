@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" role="img" aria-labelledby="title desc">
+  <title id="title">BLOCH deterministic manifold state-space laboratory</title>
+  <desc id="desc">A wireframe Bloch sphere maps into an octahedral lookup grid and a chain of encoded trajectory frames.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0a0c0d"/>
+      <stop offset="1" stop-color="#141a1b"/>
+    </linearGradient>
+    <radialGradient id="sphere" cx=".38" cy=".32" r=".72">
+      <stop offset="0" stop-color="#263336"/>
+      <stop offset="1" stop-color="#0d1011"/>
+    </radialGradient>
+    <pattern id="microgrid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M32 0H0V32" fill="none" stroke="#253032" stroke-width="1" opacity=".5"/>
+    </pattern>
+    <filter id="glow" x="-100%" y="-100%" width="300%" height="300%">
+      <feGaussianBlur stdDeviation="5" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <rect width="1280" height="720" fill="url(#bg)"/>
+  <rect width="1280" height="720" fill="url(#microgrid)"/>
+  <path d="M48 84H1232M48 638H1232" stroke="#3b4749" stroke-width="1"/>
+  <text x="48" y="55" fill="#c28a43" font-family="ui-monospace,monospace" font-size="15" font-weight="700" letter-spacing="4">QSOL-IMC // OFFLINE RESEARCH INSTRUMENT</text>
+  <text x="48" y="690" fill="#697577" font-family="ui-monospace,monospace" font-size="14" letter-spacing="2">SPHERE → GRID → LUT → ENCODED FRAMES → REPLAY → EXTRAPOLATION</text>
+
+  <g transform="translate(250 350)">
+    <circle r="210" fill="url(#sphere)" stroke="#667477" stroke-width="2"/>
+    <ellipse rx="210" ry="70" fill="none" stroke="#465355" stroke-width="1.5"/>
+    <ellipse rx="210" ry="132" fill="none" stroke="#344043"/>
+    <ellipse rx="70" ry="210" fill="none" stroke="#465355" stroke-width="1.5"/>
+    <ellipse rx="132" ry="210" fill="none" stroke="#344043"/>
+    <ellipse rx="210" ry="70" transform="rotate(60)" fill="none" stroke="#344043"/>
+    <ellipse rx="210" ry="70" transform="rotate(-60)" fill="none" stroke="#344043"/>
+    <path d="M-236 0H236M0-236V236" stroke="#879293" stroke-width="1"/>
+    <path d="M0 0L145-104" stroke="#c28a43" stroke-width="4"/>
+    <path d="M0 0L-96 129" stroke="#72aaa4" stroke-width="5"/>
+    <circle cx="145" cy="-104" r="9" fill="#0d1011" stroke="#c28a43" stroke-width="4"/>
+    <circle cx="-96" cy="129" r="9" fill="#72aaa4" filter="url(#glow)"/>
+    <path d="M-158 78C-92 10-35-50 32-72C89-91 138-77 169-38" fill="none" stroke="#72aaa4" stroke-width="3" opacity=".85"/>
+    <path d="M-147 92C-84 23-24-31 39-51C96-69 142-52 175-14" fill="none" stroke="#9c5742" stroke-width="2" stroke-dasharray="6 7" opacity=".8"/>
+    <text x="12" y="-220" fill="#c28a43" font-family="ui-monospace,monospace" font-size="17">|0⟩</text>
+    <text x="12" y="235" fill="#879293" font-family="ui-monospace,monospace" font-size="17">|1⟩</text>
+    <text x="-195" y="-175" fill="#d8d1c1" font-family="ui-monospace,monospace" font-size="18">BLOCH</text>
+  </g>
+
+  <g transform="translate(536 350)">
+    <path d="M0 0H72" stroke="#c28a43" stroke-width="2"/>
+    <path d="M72 0L56-10M72 0L56 10" stroke="#c28a43" stroke-width="2"/>
+    <text x="8" y="-14" fill="#697577" font-family="ui-monospace,monospace" font-size="12">OCT</text>
+  </g>
+
+  <g transform="translate(746 205)">
+    <rect width="290" height="290" fill="#0d1112" stroke="#667477" stroke-width="2"/>
+    <path d="M145 0L290 145L145 290L0 145Z" fill="none" stroke="#c28a43" stroke-width="2" opacity=".75"/>
+    <g stroke="#2d383a" stroke-width="1">
+      <path d="M36 0V290M72 0V290M109 0V290M145 0V290M181 0V290M218 0V290M254 0V290"/>
+      <path d="M0 36H290M0 72H290M0 109H290M0 145H290M0 181H290M0 218H290M0 254H290"/>
+    </g>
+    <path d="M50 238L75 206L104 212L137 167L161 176L194 112L228 89L252 47" fill="none" stroke="#72aaa4" stroke-width="4"/>
+    <g fill="#72aaa4">
+      <circle cx="50" cy="238" r="6"/><circle cx="75" cy="206" r="6"/><circle cx="104" cy="212" r="6"/>
+      <circle cx="137" cy="167" r="6"/><circle cx="161" cy="176" r="6"/><circle cx="194" cy="112" r="6"/>
+      <circle cx="228" cy="89" r="6"/><circle cx="252" cy="47" r="8"/>
+    </g>
+    <text x="0" y="-18" fill="#d8d1c1" font-family="ui-monospace,monospace" font-size="18">32 × 32 OCTAHEDRAL LUT</text>
+    <text x="0" y="320" fill="#697577" font-family="ui-monospace,monospace" font-size="13">CELL ADDRESS + TRAJECTORY</text>
+  </g>
+
+  <g transform="translate(1085 185)">
+    <text x="0" y="0" fill="#d8d1c1" font-family="ui-monospace,monospace" font-size="16">FRAME CHAIN</text>
+    <g font-family="ui-monospace,monospace" font-size="11">
+      <rect y="28" width="147" height="48" fill="#171d1f" stroke="#465355"/>
+      <text x="12" y="49" fill="#c28a43">000064 · p0</text><text x="12" y="66" fill="#697577">d7f4c2a9…</text>
+      <path d="M73 76V92" stroke="#c28a43"/>
+      <rect y="92" width="147" height="48" fill="#171d1f" stroke="#465355"/>
+      <text x="12" y="113" fill="#72aaa4">000064 · p1</text><text x="12" y="130" fill="#697577">09c831b4…</text>
+      <path d="M73 140V156" stroke="#c28a43"/>
+      <rect y="156" width="147" height="48" fill="#171d1f" stroke="#465355"/>
+      <text x="12" y="177" fill="#9c5742">000065 · p0</text><text x="12" y="194" fill="#697577">b831dda0…</text>
+      <path d="M73 204V220" stroke="#c28a43"/>
+      <rect y="220" width="147" height="48" fill="#171d1f" stroke="#465355"/>
+      <text x="12" y="241" fill="#72aaa4">000065 · p1</text><text x="12" y="258" fill="#697577">e41271f6…</text>
+      <path d="M73 268V284" stroke="#c28a43"/>
+      <rect y="284" width="147" height="48" fill="#171d1f" stroke="#465355"/>
+      <text x="12" y="305" fill="#b7ad91">FORECAST +8</text><text x="12" y="322" fill="#697577">LUT 0713</text>
+    </g>
+  </g>
+
+  <text x="48" y="120" fill="#d8d1c1" font-family="ui-monospace,monospace" font-size="54" font-weight="800" letter-spacing="-3">BLOCH</text>
+  <text x="48" y="151" fill="#879293" font-family="ui-monospace,monospace" font-size="15" font-weight="700" letter-spacing="5">RŌ'NIN STATE SPACE</text>
+</svg>

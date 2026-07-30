@@ -1,0 +1,25 @@
+cff-version: 1.2.0
+message: "If you use BLOCH in research, please cite this software."
+title: "BLOCH: Deterministic Manifold State-Space Laboratory"
+type: software
+version: 1.0.0
+date-released: 2026-07-30
+authors:
+  - family-names: Slade
+    given-names: Trent
+    orcid: "https://orcid.org/0009-0002-4515-9237"
+abstract: >-
+  An offline browser laboratory for Bloch-sphere trajectories, octahedral
+  lookup tables, fixed contractive deviation dynamics, encoded frame chains,
+  exact replay, geodesic extrapolation, geometry witnesses and deterministic
+  sonification.
+license: MPL-2.0
+repository-code: "https://github.com/QSOLKCB/BLOCH"
+url: "https://qsolkcb.github.io/BLOCH/"
+keywords:
+  - Bloch sphere
+  - state space
+  - deterministic replay
+  - octahedral encoding
+  - trajectory analysis
+  - sonification

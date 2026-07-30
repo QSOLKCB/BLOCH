@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0d1011">
+  <meta name="description" content="A deterministic offline Bloch-sphere trajectory, LUT, state-space, replay and extrapolation laboratory.">
+  <title>BLOCH // Rō'nin State-Space Lab</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <a class="skip-link" href="#lab">Skip to laboratory</a>
+  <header class="site-header">
+    <div>
+      <p class="eyebrow">QSOL-IMC // OFFLINE RESEARCH INSTRUMENT</p>
+      <h1>BLOCH <span>RŌ'NIN STATE SPACE</span></h1>
+      <p class="lede">Sphere → octahedral grid → LUT → encoded frames → replay → extrapolation.</p>
+    </div>
+    <div class="header-receipt">
+      <span>ENGINE</span>
+      <strong>v1.0.0</strong>
+      <span>NETWORK</span>
+      <strong>NONE</strong>
+      <span>LEARNING</span>
+      <strong>FORBIDDEN</strong>
+    </div>
+  </header>
+
+  <main id="lab">
+    <section class="metric-strip" aria-label="Recording summary">
+      <div><span>SEQUENCE</span><strong id="metric-sequence">0</strong></div>
+      <div><span>ENCODED FRAMES</span><strong id="metric-frames">0</strong></div>
+      <div><span>MAX ERROR</span><strong id="metric-error">0 μrad</strong></div>
+      <div><span>LUT CELLS VISITED</span><strong id="metric-cells">0</strong></div>
+      <div class="hash-metric"><span>CHAIN HEAD</span><strong id="metric-head">—</strong></div>
+    </section>
+
+    <section class="lab-grid">
+      <aside class="panel controls-panel">
+        <div class="panel-heading">
+          <div>
+            <span>CONTROL SURFACE</span>
+            <h2>Manifold Recorder</h2>
+          </div>
+          <i class="status-dot" aria-hidden="true"></i>
+        </div>
+
+        <div class="transport">
+          <button id="play" type="button">PLAY</button>
+          <button id="step" type="button">STEP</button>
+          <button id="perturb" class="danger" type="button">PERTURB</button>
+          <button id="reset" class="quiet" type="button">RESET</button>
+        </div>
+
+        <div class="field-stack">
+          <label>
+            <span>Scenario</span>
+            <select id="scenario">
+              <option value="return">Natural return</option>
+              <option value="braid" selected>Braided manifold</option>
+              <option value="loop">Closed holonomy loop</option>
+              <option value="stress">Impulse stress</option>
+              <option value="imported" hidden>Imported trajectory</option>
+            </select>
+          </label>
+          <div class="split-fields">
+            <label>
+              <span>Grid</span>
+              <select id="grid-resolution">
+                <option value="8">8 × 8</option>
+                <option value="16">16 × 16</option>
+                <option value="32" selected>32 × 32</option>
+                <option value="64">64 × 64</option>
+                <option value="128">128 × 128</option>
+              </select>
+            </label>
+            <label>
+              <span>Points</span>
+              <select id="point-count">
+                <option value="1">1</option>
+                <option value="2">2</option>
+                <option value="4" selected>4</option>
+                <option value="8">8</option>
+                <option value="16">16</option>
+              </select>
+            </label>
+          </div>
+          <label>
+            <span>Deterministic seed</span>
+            <input id="seed" value="RONIN-42" maxlength="128" spellcheck="false">
+          </label>
+          <div class="split-fields">
+            <label>
+              <span>Forecast</span>
+              <select id="forecast-horizon">
+                <option value="4">+4</option>
+                <option value="8" selected>+8</option>
+                <option value="16">+16</option>
+                <option value="32">+32</option>
+              </select>
+            </label>
+            <label>
+              <span>Tick</span>
+              <select id="tick-rate">
+                <option value="40">40 ms</option>
+                <option value="80" selected>80 ms</option>
+                <option value="160">160 ms</option>
+                <option value="320">320 ms</option>
+              </select>
+            </label>
+          </div>
+          <label>
+            <span>Forman witness</span>
+            <select id="forman-mode">
+              <option value="unweighted" selected>Unweighted · canonical</option>
+              <option value="weighted">Pinned integer multiplicity</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="profile-card">
+          <span>FIXED RESTITUTION PROFILE</span>
+          <strong id="profile-readout">κ = 3/8 · residual 5/8</strong>
+          <p>No syndrome lookup. No trained decoder. No adaptive tuning.</p>
+        </div>
+
+        <div id="status-message" class="status-message" role="status" aria-live="polite">
+          ZERO DEVIATION · recorder armed
+        </div>
+      </aside>
+
+      <section class="panel sphere-panel">
+        <div class="panel-heading">
+          <div>
+            <span>VIEW 01</span>
+            <h2>Bloch Trajectory</h2>
+          </div>
+          <div class="legend">
+            <span><i class="target"></i>reference</span>
+            <span><i class="actual"></i>observed</span>
+            <span><i class="forecast"></i>forecast</span>
+          </div>
+        </div>
+        <canvas id="sphere-canvas" width="900" height="620" aria-label="Rotatable Bloch sphere with reference, observed and forecast trajectories"></canvas>
+        <p class="canvas-note">The zero attractor is <strong>zero deviation from the moving reference manifold</strong>, not the north-pole state |0⟩.</p>
+      </section>
+
+      <section class="panel lut-panel">
+        <div class="panel-heading">
+          <div>
+            <span>VIEW 02</span>
+            <h2>Sphere-to-Grid LUT</h2>
+          </div>
+          <b>OCT</b>
+        </div>
+        <canvas id="lut-canvas" width="620" height="520" aria-label="Octahedral Bloch sphere lookup table and trajectory paths"></canvas>
+      </section>
+
+      <section class="panel state-panel wide">
+        <div class="panel-heading">
+          <div>
+            <span>VIEW 03</span>
+            <h2>Dedicated State Space</h2>
+          </div>
+          <b>HASH-CHAINED</b>
+        </div>
+        <canvas id="state-canvas" width="1200" height="280" aria-label="Encoded trajectory frames through time"></canvas>
+      </section>
+
+      <section class="panel surface-panel">
+        <div class="panel-heading">
+          <div>
+            <span>VIEW 04</span>
+            <h2>Restoration Mesh</h2>
+          </div>
+          <b>ERROR SURFACE</b>
+        </div>
+        <canvas id="surface-canvas" width="680" height="390" aria-label="Three-dimensional restoration error surface"></canvas>
+      </section>
+
+      <section class="panel contour-panel">
+        <div class="panel-heading">
+          <div>
+            <span>VIEW 05</span>
+            <h2>Return-to-Zero Contours</h2>
+          </div>
+          <b>μrad</b>
+        </div>
+        <canvas id="contour-canvas" width="680" height="390" aria-label="Deviation from the reference manifold over time"></canvas>
+      </section>
+
+      <section class="panel geometry-panel wide">
+        <div class="panel-heading">
+          <div>
+            <span>COMPANION TRIPLE</span>
+            <h2>Dual-Window Geometry Witness</h2>
+          </div>
+          <strong id="geom-status" data-ok="true">COHERENT</strong>
+        </div>
+        <div class="geometry-grid">
+          <div><span>FORMAN MAX · SHORT</span><strong id="forman-short">0</strong></div>
+          <div><span>FORMAN L1 · LONG</span><strong id="forman-long">0</strong></div>
+          <div><span>TR(L) / TR(L²)</span><strong id="spectral-moment">0 / 0</strong></div>
+          <div><span>HOLONOMY RESIDUAL</span><strong id="holonomy-residual">0 μrad</strong></div>
+          <div><span>WINDOWS</span><strong id="window-range">16 / 64 frames</strong></div>
+          <div><span>BUNDLE</span><strong id="bundle-hash">—</strong></div>
+        </div>
+        <p class="digest-line">short / long window digests: <code id="window-digests">—</code></p>
+      </section>
+
+      <section class="panel inspector-panel">
+        <div class="panel-heading">
+          <div>
+            <span>FRAME PROBE</span>
+            <h2>Inspector</h2>
+          </div>
+          <b id="inspect-point">p0</b>
+        </div>
+        <dl class="inspector">
+          <div><dt>LUT cell</dt><dd id="inspect-cell">—</dd></div>
+          <div><dt>Observed xyz</dt><dd id="inspect-vector">—</dd></div>
+          <div><dt>Reference xyz</dt><dd id="inspect-target">—</dd></div>
+          <div><dt>Forecast cell</dt><dd id="inspect-forecast">—</dd></div>
+          <div><dt>Deviation</dt><dd id="inspect-error">—</dd></div>
+          <div><dt>Frame hash</dt><dd id="inspect-hash">—</dd></div>
+        </dl>
+      </section>
+
+      <section class="panel export-panel">
+        <div class="panel-heading">
+          <div>
+            <span>REPLAY PLANE</span>
+            <h2>Artifacts</h2>
+          </div>
+          <b>LOCAL ONLY</b>
+        </div>
+        <div class="button-grid">
+          <button id="export-recording" type="button">RECORDING JSON</button>
+          <button id="export-csv" type="button">FRAMES CSV</button>
+          <button id="export-binary" type="button">BLSF BINARY</button>
+          <button id="export-lut" type="button">LUT JSON</button>
+          <button id="verify" type="button">VERIFY + REPLAY</button>
+          <button id="import-button" type="button">IMPORT RECORDING</button>
+          <button id="import-data-button" type="button">IMPORT CSV / JSON</button>
+          <input id="import-file" type="file" accept=".json,application/json" hidden>
+          <input id="import-data-file" type="file" accept=".csv,.json,text/csv,application/json" hidden>
+        </div>
+        <div class="audio-card">
+          <div>
+            <span>TRAJECTORY SONIFICATION</span>
+            <p id="audio-receipt">Not rendered</p>
+          </div>
+          <div>
+            <button id="listen" type="button">LISTEN</button>
+            <button id="export-wav" type="button">WAV + RECEIPT</button>
+          </div>
+          <audio id="audio-player" controls preload="none"></audio>
+        </div>
+      </section>
+
+      <section class="panel frame-table-panel wide">
+        <div class="panel-heading">
+          <div>
+            <span>RECENT RECORDS</span>
+            <h2>Encoded Frame Chain</h2>
+          </div>
+          <b>64-BYTE BLSF RECORDS</b>
+        </div>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>SEQ</th>
+                <th>POINT</th>
+                <th>LUT</th>
+                <th>ERROR μrad</th>
+                <th>STATE</th>
+                <th>HASH</th>
+              </tr>
+            </thead>
+            <tbody id="frame-table-body"></tbody>
+          </table>
+        </div>
+      </section>
+    </section>
+
+    <section class="boundary">
+      <p class="eyebrow">CLAIM BOUNDARY</p>
+      <h2>This lab records the thing rō'nin described.</h2>
+      <p>It is a deterministic classical model of pure-state Bloch vectors, octahedral LUT addresses, contractive deviation dynamics, path memory, geometry witnesses and authored sonification. It does not access quantum hardware, perform tomography, demonstrate passive physical quantum error correction, or prove fault tolerance.</p>
+    </section>
+  </main>
+
+  <footer>
+    <p>Concept direction: 罔 rō'nin (@theronin42) · Implementation: Trent Slade / QSOL-IMC</p>
+    <p>MPL-2.0 · opens directly from <code>index.html</code> · no network, server, package install or cloud runtime</p>
+  </footer>
+
+  <script src="js/hash.js"></script>
+  <script src="js/bloch-core.js"></script>
+  <script src="js/bloch-audio.js"></script>
+  <script src="js/visuals.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

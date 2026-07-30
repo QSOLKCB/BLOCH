@@ -1,0 +1,28 @@
+{
+  "schema": "bloch.manifold-profile/v1",
+  "name": "RONIN-ZERO",
+  "engineVersion": "1.0.0",
+  "positionScale": 1000000,
+  "uvScale": 65535,
+  "angleScale": 1000000,
+  "restitutionNumerator": 3,
+  "restitutionDenominator": 8,
+  "residualNumerator": 5,
+  "residualDenominator": 8,
+  "impulseMicroradians": 480000,
+  "maximumErrorMicroradians": 1400000,
+  "shortWindow": 16,
+  "longWindow": 64,
+  "windowStride": 1,
+  "formanMode": "unweighted",
+  "weightMap": {
+    "drift": 1,
+    "recovery": 2,
+    "impulse": 3
+  },
+  "maxFormanAbs": 64,
+  "maxFormanWindowL1": 32768,
+  "holonomyEpsilonMicroradians": 5000,
+  "closureEpsilonMicroradians": 125000,
+  "learning": "forbidden"
+}
