@@ -24,6 +24,8 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "22"
+      - name: Check browser syntax
+        run: npm run check
       - name: Verify static lab
         run: npm test
 

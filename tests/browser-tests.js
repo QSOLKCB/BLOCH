@@ -26,6 +26,15 @@
     const uv = BlochCore.octEncode(point);
     assert(BlochCore.angleBetween(point, BlochCore.octDecode(uv[0], uv[1])) < 2e-8);
   });
+  test("antipodal logarithmic map", function () {
+    const base = [0, 0, 1];
+    const tangent = BlochCore.logMap(base, [0, 0, -1]);
+    assert(Math.abs(BlochCore.norm(tangent) - Math.PI) < 1e-12);
+    assert(BlochCore.angleBetween(
+      BlochCore.expMap(base, tangent),
+      [0, 0, -1]
+    ) < 2e-8);
+  });
   test("natural contraction 480k → 300k μrad", function () {
     const recorder = new BlochCore.Recorder({
       scenario: "return", points: 1, seed: "BROWSER"

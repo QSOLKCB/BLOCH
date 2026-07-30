@@ -7,7 +7,6 @@
   const Audio = globalThis.BlochAudio;
   const Visuals = globalThis.BlochVisuals;
   const byId = (id) => document.getElementById(id);
-  const sphere = new Visuals.SphereView(byId("sphere-canvas"));
 
   let recorder;
   let geometry;
@@ -15,6 +14,9 @@
   let lastStepAt = 0;
   let dirty = true;
   let audioUrl = null;
+  const sphere = new Visuals.SphereView(byId("sphere-canvas"), function () {
+    dirty = true;
+  });
 
   function collectConfig() {
     const config = {
@@ -195,7 +197,6 @@
       lastStepAt = timestamp;
     }
     if (dirty) renderAll();
-    else sphere.render(recorder);
     globalThis.requestAnimationFrame(animation);
   }
 
@@ -338,6 +339,7 @@
         byId("seed").value = recorder.config.seed;
         byId("forecast-horizon").value = String(recorder.config.forecastHorizon);
         byId("tick-rate").value = String(recorder.config.tickMilliseconds);
+        byId("forman-mode").value = result.document.geometry.formanMode;
         playing = false;
         byId("play").textContent = "PLAY";
         dirty = true;
@@ -562,7 +564,12 @@
   });
   byId("forman-mode").addEventListener("change", function () {
     dirty = true;
-    setStatus("GEOMETRY PROFILE CHANGED · recording identity unchanged", "neutral");
+    const identity = recorder.exportDocument(currentFormanMode()).recordingSha256;
+    setStatus(
+      "RECORDING IDENTITY CHANGED · frame head unchanged · "
+      + shortHash(identity),
+      "neutral"
+    );
   });
   byId("export-recording").addEventListener("click", exportRecording);
   byId("export-csv").addEventListener("click", exportFramesCsv);

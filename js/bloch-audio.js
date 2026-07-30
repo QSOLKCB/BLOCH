@@ -51,8 +51,13 @@
     const sampleRate = [22050, 44100, 48000].indexOf(Number(options.sampleRate)) >= 0
       ? Number(options.sampleRate)
       : 44100;
-    const groups = sequenceGroups(frames).slice(-512);
-    const stepSeconds = 0.075;
+    const groups = sequenceGroups(frames);
+    const nominalStepSeconds = 0.075;
+    const maximumSequenceSpanSeconds = 38.4;
+    const stepSeconds = Math.min(
+      nominalStepSeconds,
+      maximumSequenceSpanSeconds / Math.max(1, groups.length)
+    );
     const tailSeconds = 0.45;
     const sampleCount = Math.max(
       1,
@@ -80,9 +85,15 @@
         const gainLeft = Math.cos(panAngle);
         const gainRight = Math.sin(panAngle);
         const start = Math.round(groupIndex * stepSeconds * sampleRate);
-        const duration = frame.flags & (Core.FLAGS.MANUAL_IMPULSE | Core.FLAGS.AUTO_IMPULSE)
+        const nominalDuration = frame.flags & (
+          Core.FLAGS.MANUAL_IMPULSE | Core.FLAGS.AUTO_IMPULSE
+        )
           ? 0.18
           : 0.105;
+        const duration = Math.min(
+          nominalDuration,
+          Math.max(0.004, stepSeconds * 1.5)
+        );
         const count = Math.min(sampleCount - start, Math.round(duration * sampleRate));
         let phase = 0;
         for (let index = 0; index < count; index += 1) {
@@ -135,7 +146,12 @@
       rmsPermille: Math.round(
         Math.sqrt(energy / Math.max(1, sampleCount * 2)) * normalization * 1000
       ),
-      renderedSequences: groups.length
+      renderedSequences: groups.length,
+      renderedSequenceStart: groups.length ? groups[0][0].sequence : 0,
+      renderedSequenceEnd: groups.length
+        ? groups[groups.length - 1][0].sequence
+        : 0,
+      sequenceStepMicroseconds: Math.round(stepSeconds * 1000000)
     };
   }
 
@@ -182,12 +198,16 @@
         lutV: "equal-power stereo position",
         errorMicroradians: "amplitude and upper-partial energy",
         impulseFlag: "deterministic metallic transient",
-        contractionFlag: "subharmonic resolution"
+        contractionFlag: "subharmonic resolution",
+        timeline: "all source sequences; deterministic fit within 38.4 seconds"
       },
       sampleRate: synthesis.sampleRate,
       channels: synthesis.channels,
       bitDepth: 16,
       renderedSequences: synthesis.renderedSequences,
+      renderedSequenceStart: synthesis.renderedSequenceStart,
+      renderedSequenceEnd: synthesis.renderedSequenceEnd,
+      sequenceStepMicroseconds: synthesis.sequenceStepMicroseconds,
       peakPermille: synthesis.peakPermille,
       rmsPermille: synthesis.rmsPermille,
       wavBytes: wav.length,

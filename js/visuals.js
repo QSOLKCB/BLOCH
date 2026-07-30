@@ -64,6 +64,36 @@
     context.restore();
   }
 
+  function splitDepthSegments(projectedPoints) {
+    const layers = { front: [], back: [] };
+    let active = null;
+    let previous = null;
+    projectedPoints.forEach(function (projected) {
+      const side = projected.z >= 0 ? "front" : "back";
+      const coordinate = [projected.x, projected.y];
+      if (!active) {
+        active = { side: side, points: [coordinate] };
+        layers[side].push(active.points);
+      } else if (active.side === side) {
+        active.points.push(coordinate);
+      } else {
+        const denominator = Math.abs(previous.z) + Math.abs(projected.z);
+        const ratio = denominator > 0
+          ? Math.abs(previous.z) / denominator
+          : 0.5;
+        const boundary = [
+          previous.x + (projected.x - previous.x) * ratio,
+          previous.y + (projected.y - previous.y) * ratio
+        ];
+        active.points.push(boundary);
+        active = { side: side, points: [boundary, coordinate] };
+        layers[side].push(active.points);
+      }
+      previous = projected;
+    });
+    return layers;
+  }
+
   function label(context, text, x, y, color, align) {
     context.save();
     context.fillStyle = color || COLORS.muted;
@@ -74,12 +104,15 @@
   }
 
   class SphereView {
-    constructor(canvas) {
+    constructor(canvas, onViewChange) {
       this.canvas = canvas;
       this.yaw = -0.62;
       this.pitch = 0.34;
       this.zoom = 1;
       this.drag = null;
+      this.onViewChange = typeof onViewChange === "function"
+        ? onViewChange
+        : function () {};
       this.bind();
     }
 
@@ -102,6 +135,7 @@
           -1.35,
           1.35
         );
+        this.onViewChange();
       });
       const release = (event) => {
         if (this.drag && this.drag.id === event.pointerId) this.drag = null;
@@ -111,6 +145,7 @@
       this.canvas.addEventListener("wheel", (event) => {
         event.preventDefault();
         this.zoom = clamp(this.zoom * Math.exp(-event.deltaY * 0.001), 0.7, 1.7);
+        this.onViewChange();
       }, { passive: false });
     }
 
@@ -140,21 +175,18 @@
     }
 
     curve(view, builder, color, alpha) {
-      const front = [];
-      const back = [];
-      let previous = null;
+      const projectedPoints = [];
       for (let index = 0; index <= 96; index += 1) {
         const point = builder(Core.TAU * index / 96);
-        const projected = this.project(point, view);
-        const target = projected.z >= 0 ? front : back;
-        if (previous && previous.front !== (projected.z >= 0)) {
-          target.push([projected.x, projected.y]);
-        }
-        target.push([projected.x, projected.y]);
-        previous = { front: projected.z >= 0 };
+        projectedPoints.push(this.project(point, view));
       }
-      line(view.context, back, color, 0.8, alpha * 0.42);
-      line(view.context, front, color, 1, alpha);
+      const segments = splitDepthSegments(projectedPoints);
+      segments.back.forEach(function (segment) {
+        line(view.context, segment, color, 0.8, alpha * 0.42);
+      });
+      segments.front.forEach(function (segment) {
+        line(view.context, segment, color, 1, alpha);
+      });
     }
 
     drawWireSphere(view) {
@@ -536,6 +568,7 @@
     drawLut: drawLut,
     drawStateSpace: drawStateSpace,
     drawSurface: drawSurface,
-    resizeCanvas: resizeCanvas
+    resizeCanvas: resizeCanvas,
+    splitDepthSegments: splitDepthSegments
   });
 });

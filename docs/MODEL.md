@@ -342,9 +342,12 @@ Recorded addresses and errors map to a separate deterministic audio layer:
 | Impulse flag | Hash-seeded metallic transient |
 | Contracting flag | Resolving subharmonic |
 
-The writer emits stereo 16-bit little-endian PCM WAV. The audio receipt commits
-the source frame head, frame count, mapping, output format, measurements and
-WAV SHA-256.
+The writer emits stereo 16-bit little-endian PCM WAV and includes every source
+sequence. Up to 512 sequences retain the nominal 75 ms spacing. Longer paths
+are deterministically fitted into a 38.4-second sequence span rather than
+silently truncating the beginning. The audio receipt commits the source frame
+head, frame count, rendered sequence range, effective step duration, mapping,
+output format, measurements and WAV SHA-256.
 
 Sound is not evidence and is not an intrinsic property of a Bloch sphere.
 

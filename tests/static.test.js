@@ -25,6 +25,11 @@ const runtime = runtimeFiles.map(function (relative) {
   return fs.readFileSync(path.join(root, relative), "utf8");
 }).join("\n");
 const core = fs.readFileSync(path.join(root, "js/bloch-core.js"), "utf8");
+const app = fs.readFileSync(path.join(root, "js/app.js"), "utf8");
+const pagesWorkflow = fs.readFileSync(
+  path.join(root, ".github", "workflows", "pages.yml"),
+  "utf8"
+);
 const packageDocument = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
 
 assert.doesNotMatch(runtime, /https?:\/\//i, "runtime must not load remote assets");
@@ -37,6 +42,13 @@ assert.doesNotMatch(core, /\bDate\b|Math\.random|performance\.now/);
 assert.equal(packageDocument.dependencies, undefined);
 assert.equal(packageDocument.devDependencies, undefined);
 assert.equal(packageDocument.license, "MPL-2.0");
+assert.doesNotMatch(app, /else\s+sphere\.render\(recorder\)/);
+assert.doesNotMatch(app, /recording identity unchanged/i);
+assert.match(
+  app,
+  /byId\("forman-mode"\)\.value = result\.document\.geometry\.formanMode/
+);
+assert.match(pagesWorkflow, /run:\s+npm run check/);
 
 [
   "js/hash.js",

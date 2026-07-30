@@ -176,7 +176,7 @@ Available exports:
 | `*.frames.csv` | Flat research table for external analysis |
 | `*.blsf` | Compact fixed-record binary state space |
 | `bloch-oct-lut-*.json` | Resolution-specific sphere lookup table |
-| `*.wav` | Authored audible trajectory receiver |
+| `*.wav` | Authored audible receiver containing every recorded sequence |
 | `*.audio-receipt.json` | WAV hash, mapping, source-frame head and output measurements |
 
 ### Import external trajectory data
@@ -201,6 +201,13 @@ normalizes vectors, maps sequence and point labels to dense integer addresses,
 quantizes the source, and commits both the quantized samples and original file
 SHA-256 to the replay configuration. Imported paths are read-only; the
 generated scenarios remain available for active perturbation experiments.
+Every point must have a sample in the first normalized sequence; BLOCH rejects
+datasets that would otherwise fabricate a point's earlier state.
+
+Audio export includes every normalized sequence. For paths longer than `512`
+sequences, the receiver deterministically compresses the complete timeline into
+a `38.4`-second sequence span instead of discarding the beginning. The audio
+receipt records the rendered sequence range and effective step duration.
 
 Try [`fixtures/sample-trajectory.csv`](fixtures/sample-trajectory.csv) directly
 in the importer. The pinned engine profile is also committed as

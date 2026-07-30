@@ -7,6 +7,7 @@ const path = require("node:path");
 const Hash = require("../js/hash.js");
 const Core = require("../js/bloch-core.js");
 const Audio = require("../js/bloch-audio.js");
+const Visuals = require("../js/visuals.js");
 
 let passed = 0;
 function test(name, callback) {
@@ -60,6 +61,20 @@ test("octahedral encoding round-trips unit Bloch vectors", function () {
     const uv = Core.octEncode(normalized);
     const decoded = Core.octDecode(uv[0], uv[1]);
     assert.ok(Core.angleBetween(normalized, decoded) < 2e-8);
+  });
+});
+
+test("antipodal logarithmic maps use a deterministic non-zero tangent", function () {
+  [
+    [0, 0, 1],
+    [0, 0, -1],
+    Core.normalize([2, -3, 5])
+  ].forEach(function (base) {
+    const antipode = Core.scale(base, -1);
+    const tangent = Core.logMap(base, antipode);
+    close(Core.norm(tangent), Math.PI, 1e-12, "antipodal tangent magnitude");
+    close(Core.dot(base, tangent), 0, 1e-12, "antipodal tangent projection");
+    assert.ok(Core.angleBetween(Core.expMap(base, tangent), antipode) < 2e-8);
   });
 });
 
@@ -167,6 +182,26 @@ test("tampering with one encoded coordinate fails closed", function () {
   assert.equal(Core.verifyDocument(document).ok, false);
 });
 
+test("non-canonical verification inputs return failure instead of throwing", function () {
+  const recorder = new Core.Recorder({
+    scenario: "return",
+    points: 1,
+    seed: "FAIL-CLOSED"
+  });
+  const frame = JSON.parse(JSON.stringify(recorder.frames[0]));
+  frame.errorMicroradians = 0.5;
+  assert.doesNotThrow(function () {
+    assert.equal(Core.verifyFrames([frame]).ok, false);
+  });
+
+  const document = recorder.exportDocument("unweighted");
+  document.frames[0].errorMicroradians = 0.5;
+  assert.doesNotThrow(function () {
+    assert.equal(Core.verifyDocument(document).ok, false);
+    assert.equal(Core.replayDocument(document).ok, false);
+  });
+});
+
 test("BLSF binary records have a fixed 64-byte ABI", function () {
   const recorder = new Core.Recorder({
     scenario: "return",
@@ -245,6 +280,21 @@ test("constant-angular-velocity extrapolation remains on the sphere", function (
   close(Math.atan2(predicted[1], predicted[0]), 0.9, 1e-12);
 });
 
+test("wireframe depth changes create separate visible subpaths", function () {
+  const segments = Visuals.splitDepthSegments([
+    { x: 0, y: 0, z: 1 },
+    { x: 1, y: 0, z: 1 },
+    { x: 2, y: 0, z: -1 },
+    { x: 3, y: 0, z: -1 },
+    { x: 4, y: 0, z: 1 }
+  ]);
+  assert.equal(segments.front.length, 2);
+  assert.equal(segments.back.length, 1);
+  assert.deepEqual(segments.front[0].at(-1), [1.5, 0]);
+  assert.deepEqual(segments.back[0], [[1.5, 0], [2, 0], [3, 0], [3.5, 0]]);
+  assert.deepEqual(segments.front[1][0], [3.5, 0]);
+});
+
 test("imported trajectory samples retain source identity and replay", function () {
   function quantize(vector) {
     return vector.map(function (value) {
@@ -273,6 +323,20 @@ test("imported trajectory samples retain source identity and replay", function (
   assert.equal(Core.replayDocument(document).ok, true);
 });
 
+test("each imported point requires a sequence-zero sample", function () {
+  const vector = [Core.PROFILE.positionScale, 0, 0];
+  assert.throws(function () {
+    return new Core.Recorder({
+      scenario: "imported",
+      sourceSha256: "b".repeat(64),
+      importedSamples: [
+        { sequence: 0, point: 0, blochQ: vector, targetQ: vector },
+        { sequence: 1, point: 1, blochQ: vector, targetQ: vector }
+      ]
+    });
+  }, /point 1 requires a sequence-zero sample/);
+});
+
 test("trajectory WAV output is deterministic and structurally valid", function () {
   const recorder = new Core.Recorder({
     scenario: "braid",
@@ -289,6 +353,26 @@ test("trajectory WAV output is deterministic and structurally valid", function (
   assert.equal(String.fromCharCode(...first.wav.slice(8, 12)), "WAVE");
   assert.equal(new DataView(first.wav.buffer).getUint32(24, true), 22050);
   assert.equal(new DataView(first.wav.buffer).getUint16(22, true), 2);
+});
+
+test("trajectory WAV includes every source sequence beyond 512", function () {
+  const frames = Array.from({ length: 513 }, function (_, sequence) {
+    return {
+      sequence: sequence,
+      point: 0,
+      flags: 0,
+      gridResolution: 32,
+      lutIndex: sequence % (32 * 32),
+      errorMicroradians: 0,
+      frameSha256: "0".repeat(64)
+    };
+  });
+  const rendered = Audio.renderRecording(frames, { sampleRate: 22050 });
+  assert.equal(rendered.receipt.sourceFrameCount, 513);
+  assert.equal(rendered.receipt.renderedSequences, 513);
+  assert.equal(rendered.receipt.renderedSequenceStart, 0);
+  assert.equal(rendered.receipt.renderedSequenceEnd, 512);
+  assert.ok(rendered.receipt.sequenceStepMicroseconds < 75000);
 });
 
 process.stdout.write("1.." + passed + "\n");

@@ -127,6 +127,17 @@
     return scale(vector, 1 / length);
   }
 
+  function orthogonalUnit(vector) {
+    const unit = normalize(vector);
+    const absolute = unit.map(Math.abs);
+    const axis = absolute[0] <= absolute[1] && absolute[0] <= absolute[2]
+      ? [1, 0, 0]
+      : absolute[1] <= absolute[2]
+        ? [0, 1, 0]
+        : [0, 0, 1];
+    return normalize(cross(unit, axis));
+  }
+
   function angleBetween(left, right) {
     return Math.acos(clamp(dot(normalize(left), normalize(right)), -1, 1));
   }
@@ -169,10 +180,15 @@
   function logMap(base, point) {
     const from = normalize(base);
     const to = normalize(point);
-    const angle = angleBetween(from, to);
-    if (angle < 1e-15) return [0, 0, 0];
+    const cosine = clamp(dot(from, to), -1, 1);
     const direction = subtract(to, scale(from, dot(from, to)));
-    return scale(normalize(direction, cross(from, [0, 0, 1])), angle);
+    const sine = norm(direction);
+    if (sine < 1e-12) {
+      return cosine < 0
+        ? scale(orthogonalUnit(from), Math.PI)
+        : [0, 0, 0];
+    }
+    return scale(direction, Math.atan2(sine, cosine) / sine);
   }
 
   function signNotZero(value) {
@@ -314,16 +330,34 @@
   function normalizeConfig(input) {
     const value = input || {};
     const importedSamples = normalizeImportedSamples(value.importedSamples);
-    const scenario = value.scenario === "imported" && importedSamples.length
+    const importedRequested = value.scenario === "imported";
+    if (importedRequested && !importedSamples.length) {
+      throw new Error("Imported scenario requires valid trajectory samples.");
+    }
+    const importedPoints = importedSamples.reduce(function (maximum, row) {
+      return Math.max(maximum, row.point + 1);
+    }, 0);
+    if (importedRequested) {
+      const initialPoints = new Set(importedSamples.filter(function (row) {
+        return row.sequence === 0;
+      }).map(function (row) {
+        return row.point;
+      }));
+      for (let point = 0; point < importedPoints; point += 1) {
+        if (!initialPoints.has(point)) {
+          throw new Error(
+            "Imported point " + point + " requires a sequence-zero sample."
+          );
+        }
+      }
+    }
+    const scenario = importedRequested
       ? "imported"
       : SCENARIOS[value.scenario] && value.scenario !== "imported"
         ? value.scenario
         : "braid";
     const pointOptions = [1, 2, 4, 8, 16];
     const requestedPoints = Math.trunc(Number(value.points));
-    const importedPoints = importedSamples.reduce(function (maximum, row) {
-      return Math.max(maximum, row.point + 1);
-    }, 0);
     const points = scenario === "imported"
       ? importedPoints
       : pointOptions.indexOf(requestedPoints) >= 0 ? requestedPoints : 4;
@@ -407,7 +441,7 @@
     const random = randomVector(key);
     const tangent = subtract(random, scale(base, dot(random, base)));
     return scale(
-      normalize(tangent, cross(base, [0, 0, 1])),
+      normalize(tangent, orthogonalUnit(base)),
       microradians / PROFILE.angleScale
     );
   }
@@ -828,20 +862,30 @@
   }
 
   function verifyFrames(frames) {
+    if (!Array.isArray(frames)) {
+      return { ok: false, index: 0, reason: "frames" };
+    }
     let previous = ZERO_HASH;
     for (let index = 0; index < frames.length; index += 1) {
-      const frame = frames[index];
-      if (frame.previousFrameSha256 !== previous) {
-        return { ok: false, index: index, reason: "lineage" };
+      try {
+        const frame = frames[index];
+        if (!frame || typeof frame !== "object") {
+          return { ok: false, index: index, reason: "frame" };
+        }
+        if (frame.previousFrameSha256 !== previous) {
+          return { ok: false, index: index, reason: "lineage" };
+        }
+        const core = Object.assign({}, frame);
+        const supplied = core.frameSha256;
+        delete core.frameSha256;
+        const expected = Hash.domainHash(DOMAINS.frame, core);
+        if (supplied !== expected) {
+          return { ok: false, index: index, reason: "hash" };
+        }
+        previous = supplied;
+      } catch (_error) {
+        return { ok: false, index: index, reason: "frame-canonical" };
       }
-      const core = Object.assign({}, frame);
-      const supplied = core.frameSha256;
-      delete core.frameSha256;
-      const expected = Hash.domainHash(DOMAINS.frame, core);
-      if (supplied !== expected) {
-        return { ok: false, index: index, reason: "hash" };
-      }
-      previous = supplied;
     }
     return { ok: true, headHash: previous };
   }
@@ -896,11 +940,7 @@
     }
 
     initialImportedSample(point) {
-      return this.importedIndex.get("0:" + point)
-        || this.config.importedSamples.find(function (sample) {
-          return sample.point === point;
-        })
-        || null;
+      return this.importedIndex.get("0:" + point) || null;
     }
 
     hasNext() {
@@ -1062,49 +1102,57 @@
   }
 
   function verifyDocument(document) {
-    if (!document || document.schema !== "bloch.recording/v1") {
-      return { ok: false, reason: "schema" };
+    try {
+      if (!document || document.schema !== "bloch.recording/v1") {
+        return { ok: false, reason: "schema" };
+      }
+      const core = Object.assign({}, document);
+      const supplied = core.recordingSha256;
+      delete core.recordingSha256;
+      const expected = Hash.domainHash(DOMAINS.recording, core);
+      if (supplied !== expected) return { ok: false, reason: "recording-hash" };
+      const frames = verifyFrames(document.frames);
+      if (!frames.ok) return frames;
+      if (
+        frames.headHash !== document.headFrameSha256
+        || document.frameCount !== document.frames.length
+      ) {
+        return { ok: false, reason: "summary" };
+      }
+      return { ok: true, headHash: frames.headHash };
+    } catch (_error) {
+      return { ok: false, reason: "document-canonical" };
     }
-    const core = Object.assign({}, document);
-    const supplied = core.recordingSha256;
-    delete core.recordingSha256;
-    const expected = Hash.domainHash(DOMAINS.recording, core);
-    if (supplied !== expected) return { ok: false, reason: "recording-hash" };
-    const frames = verifyFrames(document.frames);
-    if (!frames.ok) return frames;
-    if (
-      frames.headHash !== document.headFrameSha256
-      || document.frameCount !== document.frames.length
-    ) {
-      return { ok: false, reason: "summary" };
-    }
-    return { ok: true, headHash: frames.headHash };
   }
 
   function replayDocument(document, formanMode) {
     const verified = verifyDocument(document);
     if (!verified.ok) return verified;
-    const recorder = new Recorder(document.config);
-    const events = new Map();
-    document.manualEvents.forEach(function (event) {
-      if (!events.has(event.sequence)) events.set(event.sequence, []);
-      events.get(event.sequence).push(event.point);
-    });
-    for (let sequence = 1; sequence <= document.lastSequence; sequence += 1) {
-      (events.get(sequence) || []).forEach(function (point) {
-        recorder.queueImpulse(point);
+    try {
+      const recorder = new Recorder(document.config);
+      const events = new Map();
+      document.manualEvents.forEach(function (event) {
+        if (!events.has(event.sequence)) events.set(event.sequence, []);
+        events.get(event.sequence).push(event.point);
       });
-      recorder.step();
+      for (let sequence = 1; sequence <= document.lastSequence; sequence += 1) {
+        (events.get(sequence) || []).forEach(function (point) {
+          recorder.queueImpulse(point);
+        });
+        recorder.step();
+      }
+      const mode = formanMode || document.geometry.formanMode;
+      const replayed = recorder.exportDocument(mode);
+      if (
+        replayed.headFrameSha256 !== document.headFrameSha256
+        || replayed.recordingSha256 !== document.recordingSha256
+      ) {
+        return { ok: false, reason: "replay-mismatch", recorder: recorder };
+      }
+      return { ok: true, recorder: recorder, document: replayed };
+    } catch (_error) {
+      return { ok: false, reason: "replay-invalid" };
     }
-    const mode = formanMode || document.geometry.formanMode;
-    const replayed = recorder.exportDocument(mode);
-    if (
-      replayed.headFrameSha256 !== document.headFrameSha256
-      || replayed.recordingSha256 !== document.recordingSha256
-    ) {
-      return { ok: false, reason: "replay-mismatch", recorder: recorder };
-    }
-    return { ok: true, recorder: recorder, document: replayed };
   }
 
   return Object.freeze({
